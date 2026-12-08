@@ -1,4 +1,4 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useCanvasZoom } from "@/hooks/useCanvasZoom";
 import CanvasZoomControls from "@/components/CanvasZoomControls";
@@ -50,16 +50,34 @@ const TrafficMapCanvas = ({
 }: TrafficMapCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const {
-    zoom,
-    setZoom,
-    viewBox,
-    handleWheel,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    resetView,
-  } = useCanvasZoom({ baseWidth: 900, baseHeight: 500 });
+    const {
+      zoom,
+      setZoom,
+      viewBox,
+      handleMouseDown,
+      handleMouseMove,
+      handleMouseUp,
+      resetView,
+    } = useCanvasZoom({ baseWidth: 900, baseHeight: 500 });
+
+    useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const handleNativeWheel = (event: WheelEvent) => {
+      event.preventDefault();
+
+      const delta = event.deltaY > 0 ? -10 : 10;
+
+      setZoom(Math.max(25, Math.min(200, zoom + delta)));
+    };
+
+    svg.addEventListener("wheel", handleNativeWheel, { passive: false });
+
+    return () => {
+      svg.removeEventListener("wheel", handleNativeWheel);
+    };
+  }, [setZoom, zoom]);
 
   // Render appropriate map outline based on mapType
   const renderMapOutline = () => {
@@ -245,7 +263,6 @@ const TrafficMapCanvas = ({
         ref={svgRef}
         viewBox={viewBox}
         className="w-full h-full cursor-grab active:cursor-grabbing"
-        onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
